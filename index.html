@@ -2,112 +2,170 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Audience Poll</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Audience Poll</title>
   <style>
     body {
       font-family: Arial, sans-serif;
-      background: #121212;
+      background: #111;
       color: #fff;
+      margin: 0;
+      padding: 0;
       text-align: center;
-      padding: 20px;
     }
+
     h1 {
+      margin-top: 30px;
       color: #4caf50;
     }
-    .option {
+
+    .poll-container {
+      max-width: 600px;
+      margin: 20px auto;
       background: #1e1e1e;
-      margin: 10px auto;
-      padding: 15px;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      border: none;
       border-radius: 8px;
+      background: #333;
+      color: #fff;
+      font-size: 18px;
       cursor: pointer;
-      width: 80%;
       transition: background 0.3s;
     }
-    .option:hover {
-      background: #333;
-    }
-    .results {
-      margin-top: 30px;
-    }
-    .bar {
-      height: 25px;
+
+    .option-btn:hover {
       background: #4caf50;
-      border-radius: 5px;
-      text-align: left;
-      padding-left: 10px;
-      line-height: 25px;
-      color: white;
+    }
+
+    #results {
+      margin-top: 30px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      margin: 10px 0;
+      background: #1e1e1e;
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .option-label {
+      flex: 1;
+      font-size: 16px;
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .bar-container {
+      flex: 4;
+      background: #333;
+      border-radius: 8px;
+      height: 20px;
+      margin: 0 12px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4caf50, #81c784);
+      border-radius: 8px;
+      transition: width 0.5s ease-in-out;
+    }
+
+    .vote-count {
+      flex: 1;
+      text-align: right;
+      font-size: 14px;
+      color: #ddd;
     }
   </style>
 </head>
 <body>
+
   <h1>🎤 Live Audience Poll</h1>
   <p>Choose your option (you can vote only once):</p>
 
-  <div id="options"></div>
+  <div class="poll-container">
+    <button class="option-btn" onclick="vote('Option A')">Option A</button>
+    <button class="option-btn" onclick="vote('Option B')">Option B</button>
+    <button class="option-btn" onclick="vote('Option C')">Option C</button>
+    <button class="option-btn" onclick="vote('Option D')">Option D</button>
+  </div>
 
-  <div class="results" id="results"></div>
+  <div id="results"></div>
 
   <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 
   <script>
-    // ✅ Your Firebase Config
+    // 🔥 Replace with your Firebase config
     const firebaseConfig = {
-      apiKey: "AIzaSyCEEVL8KzxjkF6WhuHsnpg2d3OCH9EEDBU",
-      authDomain: "audience-poll-9a441.firebaseapp.com",
-      databaseURL: "https://audience-poll-9a441-default-rtdb.firebaseio.com",
-      projectId: "audience-poll-9a441",
-      storageBucket: "audience-poll-9a441.firebasestorage.app",
-      messagingSenderId: "187069868393",
-      appId: "1:187069868393:web:eb4ddde5798519bd2db5f8"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
 
     // Initialize Firebase
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // Poll Options
-    const pollOptions = ["Option A", "Option B", "Option C", "Option D"];
-    const optionsDiv = document.getElementById("options");
-    const resultsDiv = document.getElementById("results");
-
-    // Render Options
-    pollOptions.forEach(option => {
-      const div = document.createElement("div");
-      div.className = "option";
-      div.innerText = option;
-      div.onclick = () => vote(option);
-      optionsDiv.appendChild(div);
-    });
-
-    // Save vote
+    // Vote function
     function vote(option) {
-      if (localStorage.getItem("voted")) {
-        alert("You already voted!");
+      if (localStorage.getItem("hasVoted")) {
+        alert("You have already voted!");
         return;
       }
-      db.ref("votes/" + option).transaction(count => (count || 0) + 1);
-      localStorage.setItem("voted", "true");
+      db.ref("votes/" + option).transaction(current => (current || 0) + 1);
+      localStorage.setItem("hasVoted", "true");
     }
 
-    // Live Results
-    db.ref("votes").on("value", snapshot => {
-      const votes = snapshot.val() || {};
+    // Render results
+    function renderResults(votes) {
+      const total = Object.values(votes).reduce((a, b) => a + b, 0);
+      const resultsDiv = document.getElementById("results");
       resultsDiv.innerHTML = "";
-      let total = Object.values(votes).reduce((a, b) => a + b, 0);
 
-      pollOptions.forEach(option => {
-        let count = votes[option] || 0;
-        let percent = total ? ((count / total) * 100).toFixed(1) : 0;
+      for (let option in votes) {
+        let percent = total > 0 ? ((votes[option] / total) * 100).toFixed(1) : 0;
+        let row = `
+          <div class="result-row">
+            <div class="option-label">${option}</div>
+            <div class="bar-container">
+              <div class="bar" style="width:${percent}%;"></div>
+            </div>
+            <div class="vote-count">${votes[option]} (${percent}%)</div>
+          </div>
+        `;
+        resultsDiv.innerHTML += row;
+      }
+    }
 
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        bar.style.width = percent + "%";
-        bar.innerText = `${option}: ${count} votes (${percent}%)`;
-        resultsDiv.appendChild(bar);
-      });
+    // Listen for database changes
+    db.ref("votes").on("value", snapshot => {
+      const votes = snapshot.val() || {
+        "Option A": 0,
+        "Option B": 0,
+        "Option C": 0,
+        "Option D": 0
+      };
+      renderResults(votes);
     });
   </script>
 </body>
