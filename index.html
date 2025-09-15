@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Audience Poll</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #4caf50;
+    }
+    .option {
+      background: #1e1e1e;
+      margin: 10px auto;
+      padding: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 80%;
+      transition: background 0.3s;
+    }
+    .option:hover {
+      background: #333;
+    }
+    .results {
+      margin-top: 30px;
+    }
+    .bar {
+      height: 25px;
+      background: #4caf50;
+      border-radius: 5px;
+      text-align: left;
+      padding-left: 10px;
+      line-height: 25px;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎤 Live Audience Poll</h1>
+  <p>Choose your option (you can vote only once):</p>
+
+  <div id="options"></div>
+
+  <div class="results" id="results"></div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <script>
+    // ✅ Your Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCEEVL8KzxjkF6WhuHsnpg2d3OCH9EEDBU",
+      authDomain: "audience-poll-9a441.firebaseapp.com",
+      databaseURL: "https://audience-poll-9a441-default-rtdb.firebaseio.com",
+      projectId: "audience-poll-9a441",
+      storageBucket: "audience-poll-9a441.firebasestorage.app",
+      messagingSenderId: "187069868393",
+      appId: "1:187069868393:web:eb4ddde5798519bd2db5f8"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Poll Options
+    const pollOptions = ["Option A", "Option B", "Option C", "Option D"];
+    const optionsDiv = document.getElementById("options");
+    const resultsDiv = document.getElementById("results");
+
+    // Render Options
+    pollOptions.forEach(option => {
+      const div = document.createElement("div");
+      div.className = "option";
+      div.innerText = option;
+      div.onclick = () => vote(option);
+      optionsDiv.appendChild(div);
+    });
+
+    // Save vote
+    function vote(option) {
+      if (localStorage.getItem("voted")) {
+        alert("You already voted!");
+        return;
+      }
+      db.ref("votes/" + option).transaction(count => (count || 0) + 1);
+      localStorage.setItem("voted", "true");
+    }
+
+    // Live Results
+    db.ref("votes").on("value", snapshot => {
+      const votes = snapshot.val() || {};
+      resultsDiv.innerHTML = "";
+      let total = Object.values(votes).reduce((a, b) => a + b, 0);
+
+      pollOptions.forEach(option => {
+        let count = votes[option] || 0;
+        let percent = total ? ((count / total) * 100).toFixed(1) : 0;
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.width = percent + "%";
+        bar.innerText = `${option}: ${count} votes (${percent}%)`;
+        resultsDiv.appendChild(bar);
+      });
+    });
+  </script>
+</body>
+</html>
