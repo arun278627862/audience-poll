@@ -90,6 +90,50 @@
       font-size: 14px;
       color: #ddd;
     }
+
+    .admin-controls {
+      margin: 20px auto;
+      max-width: 600px;
+      text-align: center;
+    }
+
+    .admin-btn {
+      background: #ff4444;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 5px;
+      transition: background 0.3s;
+    }
+
+    .admin-btn:hover {
+      background: #cc3333;
+    }
+
+    .login-btn {
+      background: #2196f3;
+    }
+
+    .login-btn:hover {
+      background: #1976d2;
+    }
+
+    .logout-btn {
+      background: #666;
+    }
+
+    .logout-btn:hover {
+      background: #555;
+    }
+
+    .admin-status {
+      margin: 10px 0;
+      font-size: 14px;
+      color: #4caf50;
+    }
   </style>
 </head>
 <body>
@@ -105,6 +149,14 @@
   </div>
 
   <div id="results"></div>
+
+  <!-- Admin Controls -->
+  <div class="admin-controls">
+    <div id="admin-status" class="admin-status" style="display: none;">🔐 Admin Mode Active</div>
+    <button id="admin-login-btn" class="admin-btn login-btn" onclick="showAdminLogin()">Admin Login</button>
+    <button id="reset-btn" class="admin-btn" onclick="resetVotes()" style="display: none;">🔄 Reset All Votes</button>
+    <button id="admin-logout-btn" class="admin-btn logout-btn" onclick="logoutAdmin()" style="display: none;">Logout</button>
+  </div>
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -156,6 +208,59 @@
         resultsDiv.innerHTML += row;
       }
     }
+
+    // Admin functionality
+    const ADMIN_PASSWORD = "admin123"; // Change this to your desired password
+    
+    function showAdminLogin() {
+      const password = prompt("Enter admin password:");
+      if (password === ADMIN_PASSWORD) {
+        loginAdmin();
+      } else if (password !== null) {
+        alert("Invalid password!");
+      }
+    }
+    
+    function loginAdmin() {
+      localStorage.setItem("isAdmin", "true");
+      updateAdminUI();
+    }
+    
+    function logoutAdmin() {
+      localStorage.removeItem("isAdmin");
+      updateAdminUI();
+    }
+    
+    function updateAdminUI() {
+      const isAdmin = localStorage.getItem("isAdmin") === "true";
+      document.getElementById("admin-status").style.display = isAdmin ? "block" : "none";
+      document.getElementById("admin-login-btn").style.display = isAdmin ? "none" : "inline-block";
+      document.getElementById("reset-btn").style.display = isAdmin ? "inline-block" : "none";
+      document.getElementById("admin-logout-btn").style.display = isAdmin ? "inline-block" : "none";
+    }
+    
+    function resetVotes() {
+      if (!localStorage.getItem("isAdmin")) {
+        alert("Admin access required!");
+        return;
+      }
+      
+      if (confirm("Are you sure you want to reset ALL votes? This action cannot be undone!")) {
+        // Reset all votes to 0
+        db.ref("votes").set({
+          "Option A": 0,
+          "Option B": 0,
+          "Option C": 0,
+          "Option D": 0
+        });
+        
+        // Clear all users' voting status
+        alert("All votes have been reset!");
+      }
+    }
+
+    // Initialize admin UI on page load
+    updateAdminUI();
 
     // Listen for database changes
     db.ref("votes").on("value", snapshot => {
